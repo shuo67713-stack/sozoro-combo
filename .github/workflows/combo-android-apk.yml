@@ -1,0 +1,58 @@
+name: Combo Android APK
+
+# Manual-only trial build for the combo-friend branch.
+# Mirrors upstream android-release.yml parameters (Flutter version read from
+# .mise.toml, Temurin 21, apps/mobile) but builds a plain APK artifact:
+# no signing secrets, no Firebase/RevenueCat secrets, no GitHub Release.
+# Without keystore.properties the app falls back to debug signing, and
+# build.gradle.kts auto-generates a dummy google-services.json, so this
+# builds with zero secrets. The APK is for trial use only.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read Flutter version from .mise.toml
+        id: mise
+        run: echo "flutter_version=$(grep 'flutter' .mise.toml | sed 's/.*= *"//' | sed 's/"//')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ steps.mise.outputs.flutter_version }}
+          cache: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Accept Android SDK licenses
+        run: |
+          SDKMANAGER="${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+      - run: flutter pub get
+        working-directory: apps/mobile
+      - name: Restore Android build cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            apps/mobile/build/media_kit_libs_android_video
+            apps/mobile/.dart_tool/hooks_runner
+          key: android-build-v1-${{ hashFiles('apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/android/**/*.gradle*', 'apps/mobile/pubspec.lock', '.mise.toml') }}
+          restore-keys: |
+            android-build-v1-
+      - name: Build Android APK (release, debug-signed)
+        working-directory: apps/mobile
+        run: flutter build apk --release
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sozoro-combo-android-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
