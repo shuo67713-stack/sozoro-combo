@@ -1,3 +1,12 @@
+> **结合体说明（combo-friend 分支）**：本仓库 fork 自上游 [K9i-0/sozoro](https://github.com/K9i-0/sozoro)（MIT 许可，见 `LICENSE`），
+> 在 Sozoro 远程模式（手机遥控电脑上的 Codex / Claude Code Bridge）基础上，计划补入 AiCode 式的本地模式
+> （手机内终端 / 编辑器 / Git、BYOK 接模型），做成给朋友用的双模式类 Codex 手机 App。
+> 本分支为试跑分支：不带任何预设 Key / 端点，不接 Firebase 推送与 RevenueCat 付费，
+> Android APK 由 `.github/workflows/combo-android-apk.yml` 手动触发构建（debug 签名，仅供试用）。
+> 上游原 README 保留如下。
+
+---
+
 # Sozoro
 
 **The self-hosted, mobile-first ADE.**
